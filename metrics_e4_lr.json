@@ -1,0 +1,42 @@
+{
+  "main": {
+    "roc_auc": 0.9929458443999999,
+    "at_frozen_thresholds": {
+      "0.01": {
+        "threshold": 0.6978017992541734,
+        "tpr": 0.91148,
+        "observed_test_fpr": 0.01275
+      },
+      "0.001": {
+        "threshold": 0.9940598015089578,
+        "tpr": 0.42315,
+        "observed_test_fpr": 0.00139
+      }
+    }
+  },
+  "full": {
+    "roc_auc": 0.9944406744500001,
+    "fit": {
+      "C": 0.01,
+      "n_iter": 347,
+      "max_iter": 1000,
+      "converged": true,
+      "fit_seconds": 130.5,
+      "train_log_loss": 0.08273004445317908
+    },
+    "at_test_thresholds": {
+      "0.01": {
+        "threshold": 0.7510738698524726,
+        "tpr": 0.93762
+      },
+      "0.001": {
+        "threshold": 0.997025672891109,
+        "tpr": 0.38027
+      }
+    }
+  },
+  "n_test": {
+    "malicious": 100000,
+    "benign": 100000
+  }
+}
