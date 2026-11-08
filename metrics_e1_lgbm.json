@@ -1,0 +1,37 @@
+{
+  "main": {
+    "roc_auc": 0.998924844,
+    "at_frozen_thresholds": {
+      "0.01": {
+        "threshold": 0.4721640177610492,
+        "tpr": 0.9843,
+        "observed_test_fpr": 0.01304
+      },
+      "0.001": {
+        "threshold": 0.8527967308577025,
+        "tpr": 0.93451,
+        "observed_test_fpr": 0.00145
+      }
+    }
+  },
+  "full": {
+    "roc_auc": 0.9990724699,
+    "at_test_thresholds": {
+      "0.01": {
+        "threshold": 0.5304171874823294,
+        "tpr": 0.98078
+      },
+      "0.001": {
+        "threshold": 0.8785400291903699,
+        "tpr": 0.92584
+      }
+    }
+  },
+  "published": {
+    "roc_auc": 0.99911
+  },
+  "n_test": {
+    "malicious": 100000,
+    "benign": 100000
+  }
+}
