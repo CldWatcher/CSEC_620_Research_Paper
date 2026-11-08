@@ -1,0 +1,11 @@
+LIEF 0.8.3-18d5b75
+OK    0.26s len=2351 machine=AMD64 sections=7 imports=315  C:\Windows\System32\notepad.exe
+OK    0.90s len=2351 machine=AMD64 sections=7 imports=310  C:\Program Files (x86)\Steam\steam.exe
+OK   33.13s len=2351 machine=AMD64 sections=15 imports=536  C:\Users\jeesh\AppData\Local\Programs\Microsoft VS Code\Code.exe
+OK    0.05s len=2351 machine=AMD64 sections=6 imports=64  C:\Users\jeesh\anaconda3\python.exe
+OK    1.41s len=2351 machine=AMD64 sections=7 imports=1268  C:\Windows\System32\kernel32.dll
+OK    1.88s len=2351 machine=AMD64 sections=7 imports=1175  C:\Windows\System32\shell32.dll
+OK    0.12s len=2351 machine=AMD64 sections=6 imports=133  C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+OK   19.11s len=2351 machine=I386 sections=5 imports=166  C:\Users\jeesh\Downloads\Miniconda3-latest-Windows-x86_64.exe
+
+8/8 parsed with real header/section features
