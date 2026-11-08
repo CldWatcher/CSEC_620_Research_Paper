@@ -1,0 +1,52 @@
+[
+  {
+    "C": 0.0001,
+    "n_iter": 68,
+    "max_iter": 1000,
+    "converged": true,
+    "fit_seconds": 29.3,
+    "train_log_loss": 0.12583781499214428,
+    "val_roc_auc": 0.996397157776907,
+    "val_log_loss": 0.09426687323849334
+  },
+  {
+    "C": 0.001,
+    "n_iter": 153,
+    "max_iter": 1000,
+    "converged": true,
+    "fit_seconds": 61.5,
+    "train_log_loss": 0.09528759660493402,
+    "val_roc_auc": 0.9971567363660202,
+    "val_log_loss": 0.06991902232052842
+  },
+  {
+    "C": 0.01,
+    "n_iter": 387,
+    "max_iter": 1000,
+    "converged": true,
+    "fit_seconds": 136.5,
+    "train_log_loss": 0.08621445220395758,
+    "val_roc_auc": 0.9972776832250578,
+    "val_log_loss": 0.06331054557979877
+  },
+  {
+    "C": 0.1,
+    "n_iter": 907,
+    "max_iter": 1000,
+    "converged": true,
+    "fit_seconds": 309.9,
+    "train_log_loss": 0.08461585256836059,
+    "val_roc_auc": 0.9972718550998176,
+    "val_log_loss": 0.06219850598250745
+  },
+  {
+    "C": 1.0,
+    "n_iter": 1000,
+    "max_iter": 1000,
+    "converged": false,
+    "fit_seconds": 348.4,
+    "train_log_loss": 0.08426211526127195,
+    "val_roc_auc": 0.9972739983157901,
+    "val_log_loss": 0.062311848214574715
+  }
+]

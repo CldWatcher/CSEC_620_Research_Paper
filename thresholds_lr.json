@@ -1,0 +1,30 @@
+{
+  "model": "logreg_main",
+  "trained_on": "labeled train months < 2017-10",
+  "val_month": "2017-10",
+  "selected_C": 0.01,
+  "val_roc_auc": 0.9972776832250578,
+  "n_val": {
+    "malicious": 29139,
+    "benign": 29439
+  },
+  "thresholds": {
+    "0.01": 0.6978017992541734,
+    "0.001": 0.9940598015089578
+  },
+  "solver": "lbfgs",
+  "penalty": "l2",
+  "max_iter": 1000,
+  "C_grid": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+  ],
+  "versions": {
+    "sklearn": "0.24.2",
+    "numpy": "1.19.5"
+  },
+  "created": "2026-11-08 13:07:19"
+}
