@@ -1,0 +1,4 @@
+walk: [WinError 5] Access is denied: 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\DATA'
+walk: [WinError 5] Access is denied: 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\JOBS'
+walk: [WinError 5] Access is denied: 'C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\Log'
+walk: [WinError 5] Access is denied: 'C:\\Program Files\\WindowsApps'

@@ -1,0 +1,51 @@
+{
+  "total": {
+    "valid": 1584,
+    "unsigned": 83,
+    "missing": 73,
+    "invalid": 2
+  },
+  "raw_status": {
+    "Valid": 1584,
+    "NotSigned": 83,
+    "UnknownError": 2
+  },
+  "signature_type": {
+    "Authenticode": 1175,
+    "Catalog": 411,
+    "None": 83
+  },
+  "hash_changed_since_inventory": 102,
+  "by_category": {
+    "browser": {
+      "missing": 41,
+      "valid": 11
+    },
+    "developer_tool": {
+      "valid": 381,
+      "unsigned": 20,
+      "invalid": 2
+    },
+    "driver_or_utility": {
+      "valid": 6
+    },
+    "game_or_launcher": {
+      "unsigned": 56,
+      "missing": 20,
+      "valid": 101
+    },
+    "installer": {
+      "valid": 20,
+      "unsigned": 2
+    },
+    "os_component": {
+      "valid": 400
+    },
+    "other": {
+      "valid": 665,
+      "missing": 12,
+      "unsigned": 5
+    }
+  },
+  "created": "2026-12-06 17:03:10"
+}

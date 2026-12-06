@@ -1,0 +1,56 @@
+{
+  "program_files": {
+    "root": "C:\\Program Files",
+    "pe_files_found": 35722,
+    "sampled": 700,
+    "hash_errors": 0,
+    "duplicates": 12,
+    "kept": 688
+  },
+  "program_files_x86": {
+    "root": "C:\\Program Files (x86)",
+    "pe_files_found": 9374,
+    "sampled": 500,
+    "hash_errors": 0,
+    "duplicates": 7,
+    "kept": 493
+  },
+  "system32": {
+    "root": "C:\\Windows\\System32",
+    "pe_files_found": 4143,
+    "sampled": 400,
+    "hash_errors": 0,
+    "duplicates": 0,
+    "kept": 400
+  },
+  "user_programs": {
+    "root": "C:\\Users\\jeesh\\AppData\\Local\\Programs",
+    "pe_files_found": 144,
+    "sampled": 144,
+    "hash_errors": 0,
+    "duplicates": 5,
+    "kept": 139
+  },
+  "downloads": {
+    "root": "C:\\Users\\jeesh\\Downloads",
+    "pe_files_found": 22,
+    "sampled": 22,
+    "hash_errors": 0,
+    "duplicates": 0,
+    "kept": 22
+  },
+  "_total": {
+    "kept": 1742,
+    "by_category_auto": {
+      "other": 682,
+      "developer_tool": 403,
+      "game_or_launcher": 177,
+      "driver_or_utility": 6,
+      "browser": 52,
+      "os_component": 400,
+      "installer": 22
+    },
+    "seed": 0,
+    "created": "2026-11-08 12:38:47"
+  }
+}
