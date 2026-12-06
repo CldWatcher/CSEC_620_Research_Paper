@@ -9,7 +9,7 @@ import pandas as pd
 import lightgbm as lgb
 from sklearn.metrics import roc_auc_score
 
-DATA_DIR = os.environ.get("EMBER_DIR", "C:/Users/jeesh/Class Work/CSEC 620/CSEC_620_Research_Paper/Data/ember")
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 DIM = int(os.environ.get("EMBER_DIM", 2351))
 TRAIN_END = "2017-06"     # last training month = temporal validation month; test = all later months
 SEEDS = [0, 1, 2, 3, 4]

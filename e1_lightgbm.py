@@ -4,6 +4,7 @@
 #   python e1_lightgbm.py thresholds   -> trains MAIN model (<=2017-09), picks thresholds on 2017-10
 #   git add thresholds.json ... && git commit -m "Freeze thresholds"   (BEFORE touching the test set)
 #   python e1_lightgbm.py test         -> scores the test set; also trains the full retrain for the AUC check
+import os
 import json
 import sys
 import time
@@ -16,7 +17,7 @@ from sklearn.metrics import roc_auc_score
 
 import ember
 
-DATA_DIR = "C:/Users/jeesh/Class Work/CSEC 620/CSEC_620_Research_Paper/Data/ember"
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 VAL_MONTH = "2017-10"
 FPR_TARGETS = [0.01, 0.001]
 NUM_ROUNDS = 100                                  # EMBER baseline: LightGBM defaults, 100 rounds

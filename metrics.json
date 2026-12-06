@@ -1,0 +1,1252 @@
+{
+  "dataset": {
+    "name": "EMBER 2017",
+    "feature_version": 1,
+    "feature_dim": 2351,
+    "files": [
+      "train_features_0.jsonl ... train_features_5.jsonl",
+      "test_features.jsonl"
+    ],
+    "splits_e1_e2_e4": {
+      "train_early": {
+        "months": "<= 2017-09",
+        "malicious": 270861,
+        "benign": 270561
+      },
+      "validation": {
+        "months": "2017-10",
+        "malicious": 29139,
+        "benign": 29439
+      },
+      "train_full": {
+        "months": "<= 2017-10",
+        "malicious": 300000,
+        "benign": 300000
+      },
+      "test": {
+        "months": "2017-11 to 2017-12",
+        "malicious": 100000,
+        "benign": 100000
+      },
+      "unlabeled_excluded": 300000
+    },
+    "splits_e3": {
+      "fit": {
+        "malicious": 167339,
+        "benign": 179313
+      },
+      "val": {
+        "malicious": 12661,
+        "benign": 20687
+      },
+      "test": {
+        "malicious": 220000,
+        "benign": 200000
+      },
+      "test_months": [
+        "2017-07",
+        "2017-08",
+        "2017-09",
+        "2017-10",
+        "2017-11",
+        "2017-12"
+      ]
+    }
+  },
+  "versions": {
+    "lightgbm": "4.3.0",
+    "lief": "0.8.3-18d5b75",
+    "numpy": "1.19.5",
+    "sklearn": "0.24.2"
+  },
+  "hyperparameters": {
+    "lightgbm": {
+      "num_rounds": 100,
+      "params": {
+        "objective": "binary",
+        "seed": 0,
+        "verbose": -1,
+        "metric": [
+          "binary_logloss",
+          "auc"
+        ]
+      },
+      "note": "library defaults otherwise (31 leaves, learning rate 0.1)"
+    },
+    "logreg": {
+      "penalty": "l2",
+      "solver": "lbfgs",
+      "max_iter": 1000,
+      "C_grid": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1.0
+      ],
+      "selected_C": 0.01,
+      "scaling": "standardized, scaler fit on training rows only"
+    },
+    "seeds_e3_random_splits": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "frozen_thresholds": {
+    "lightgbm": {
+      "0.01": 0.4721640177610492,
+      "0.001": 0.8527967308577025
+    },
+    "logreg": {
+      "0.01": 0.6978017992541734,
+      "0.001": 0.9940598015089578
+    },
+    "validation_roc_auc": {
+      "lightgbm": 0.9995694484865078,
+      "logreg": 0.9972776832250578
+    }
+  },
+  "convergence": {
+    "lightgbm_validation_curve": "e1_val_curve_lgbm.json",
+    "lightgbm_final_validation": {
+      "binary_logloss": 0.03339960113129576,
+      "auc": 0.9995694484865078
+    },
+    "lightgbm_rounds_logged": 100,
+    "logreg_c_grid": [
+      {
+        "C": 0.0001,
+        "n_iter": 68,
+        "max_iter": 1000,
+        "converged": true,
+        "fit_seconds": 29.3,
+        "train_log_loss": 0.12583781499214428,
+        "val_roc_auc": 0.996397157776907,
+        "val_log_loss": 0.09426687323849334
+      },
+      {
+        "C": 0.001,
+        "n_iter": 153,
+        "max_iter": 1000,
+        "converged": true,
+        "fit_seconds": 61.5,
+        "train_log_loss": 0.09528759660493402,
+        "val_roc_auc": 0.9971567363660202,
+        "val_log_loss": 0.06991902232052842
+      },
+      {
+        "C": 0.01,
+        "n_iter": 387,
+        "max_iter": 1000,
+        "converged": true,
+        "fit_seconds": 136.5,
+        "train_log_loss": 0.08621445220395758,
+        "val_roc_auc": 0.9972776832250578,
+        "val_log_loss": 0.06331054557979877
+      },
+      {
+        "C": 0.1,
+        "n_iter": 907,
+        "max_iter": 1000,
+        "converged": true,
+        "fit_seconds": 309.9,
+        "train_log_loss": 0.08461585256836059,
+        "val_roc_auc": 0.9972718550998176,
+        "val_log_loss": 0.06219850598250745
+      },
+      {
+        "C": 1.0,
+        "n_iter": 1000,
+        "max_iter": 1000,
+        "converged": false,
+        "fit_seconds": 348.4,
+        "train_log_loss": 0.08426211526127195,
+        "val_roc_auc": 0.9972739983157901,
+        "val_log_loss": 0.062311848214574715
+      }
+    ],
+    "logreg_full_fit": {
+      "C": 0.01,
+      "n_iter": 347,
+      "max_iter": 1000,
+      "converged": true,
+      "fit_seconds": 130.5,
+      "train_log_loss": 0.08273004445317908
+    }
+  },
+  "e1": {
+    "lightgbm": {
+      "main": {
+        "roc_auc": 0.998924844,
+        "at_frozen_thresholds": {
+          "0.01": {
+            "threshold": 0.4721640177610492,
+            "tpr": 0.9843,
+            "observed_test_fpr": 0.01304
+          },
+          "0.001": {
+            "threshold": 0.8527967308577025,
+            "tpr": 0.93451,
+            "observed_test_fpr": 0.00145
+          }
+        }
+      },
+      "full": {
+        "roc_auc": 0.9990724699,
+        "at_test_thresholds": {
+          "0.01": {
+            "threshold": 0.5304171874823294,
+            "tpr": 0.98078
+          },
+          "0.001": {
+            "threshold": 0.8785400291903699,
+            "tpr": 0.92584
+          }
+        }
+      },
+      "published": {
+        "roc_auc": 0.99911
+      },
+      "n_test": {
+        "malicious": 100000,
+        "benign": 100000
+      }
+    },
+    "logreg": {
+      "main": {
+        "roc_auc": 0.9929458443999999,
+        "at_frozen_thresholds": {
+          "0.01": {
+            "threshold": 0.6978017992541734,
+            "tpr": 0.91148,
+            "observed_test_fpr": 0.01275
+          },
+          "0.001": {
+            "threshold": 0.9940598015089578,
+            "tpr": 0.42315,
+            "observed_test_fpr": 0.00139
+          }
+        }
+      },
+      "full": {
+        "roc_auc": 0.9944406744500001,
+        "fit": {
+          "C": 0.01,
+          "n_iter": 347,
+          "max_iter": 1000,
+          "converged": true,
+          "fit_seconds": 130.5,
+          "train_log_loss": 0.08273004445317908
+        },
+        "at_test_thresholds": {
+          "0.01": {
+            "threshold": 0.7510738698524726,
+            "tpr": 0.93762
+          },
+          "0.001": {
+            "threshold": 0.997025672891109,
+            "tpr": 0.38027
+          }
+        }
+      },
+      "n_test": {
+        "malicious": 100000,
+        "benign": 100000
+      }
+    }
+  },
+  "e2": {
+    "n_inventory": 1742,
+    "n_scored": 1567,
+    "n_presumed_benign": 1556,
+    "n_uncertain": 11,
+    "uncertain_reasons": {
+      "virustotal_13": 1,
+      "virustotal_1": 6,
+      "invalid_signature": 2,
+      "virustotal_8": 1,
+      "virustotal_2": 1
+    },
+    "categories_presumed_benign_raw": {
+      "developer_tool": 397,
+      "other": 624,
+      "os_component": 400,
+      "game_or_launcher": 105,
+      "installer": 19,
+      "driver_or_utility": 6,
+      "browser": 5
+    },
+    "merged_into_other": [
+      "browser",
+      "driver_or_utility",
+      "installer"
+    ],
+    "min_category": 30,
+    "created": "2026-12-06 22:15:35",
+    "results": [
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "all",
+        "n": 1556,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0023679371536278956
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "vt_seen_only",
+        "n": 1385,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0026599070311074287
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "vt_unseen",
+        "n": 171,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.021341374566502893
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "signed_valid",
+        "n": 1486,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.002479343581625674
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "unsigned",
+        "n": 70,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.05133379715102374
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "likely_packed",
+        "n": 41,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.08604383629402841
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "not_packed",
+        "n": 1515,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.00243194195606225
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "cat_developer_tool",
+        "n": 397,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.009248851603319804
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "cat_game_or_launcher",
+        "n": 105,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.03452221412650563
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "cat_os_component",
+        "n": 400,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.00917980458366526
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.01",
+        "threshold": 0.4721640177610492,
+        "subset": "cat_other",
+        "n": 654,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.005624610773569273
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "all",
+        "n": 1556,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0023679371536278956
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "vt_seen_only",
+        "n": 1385,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0026599070311074287
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "vt_unseen",
+        "n": 171,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.021341374566502893
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "signed_valid",
+        "n": 1486,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.002479343581625674
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "unsigned",
+        "n": 70,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.05133379715102374
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "likely_packed",
+        "n": 41,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.08604383629402841
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "not_packed",
+        "n": 1515,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.00243194195606225
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "cat_developer_tool",
+        "n": 397,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.009248851603319804
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "cat_game_or_launcher",
+        "n": 105,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.03452221412650563
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "cat_os_component",
+        "n": 400,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.00917980458366526
+      },
+      {
+        "model": "lightgbm",
+        "target_fpr": "0.001",
+        "threshold": 0.8527967308577025,
+        "subset": "cat_other",
+        "n": 654,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.005624610773569273
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "all",
+        "n": 1556,
+        "fp": 7,
+        "fpr": 0.004498714652956298,
+        "ci_low": 0.0018105715590085534,
+        "ci_high": 0.009246975678309545
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "vt_seen_only",
+        "n": 1385,
+        "fp": 7,
+        "fpr": 0.005054151624548736,
+        "ci_low": 0.0020343728855079764,
+        "ci_high": 0.01038559707389767
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "vt_unseen",
+        "n": 171,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.021341374566502893
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "signed_valid",
+        "n": 1486,
+        "fp": 6,
+        "fpr": 0.004037685060565276,
+        "ci_low": 0.0014831566492238483,
+        "ci_high": 0.008767479292117655
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "unsigned",
+        "n": 70,
+        "fp": 1,
+        "fpr": 0.014285714285714285,
+        "ci_low": 0.00036161757180316575,
+        "ci_high": 0.07704376233676645
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "likely_packed",
+        "n": 41,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.08604383629402841
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "not_packed",
+        "n": 1515,
+        "fp": 7,
+        "fpr": 0.0046204620462046205,
+        "ci_low": 0.0018596221818177436,
+        "ci_high": 0.009496610063659781
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "cat_developer_tool",
+        "n": 397,
+        "fp": 1,
+        "fpr": 0.0025188916876574307,
+        "ci_low": 6.377078263852558e-05,
+        "ci_high": 0.013953826098181821
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "cat_game_or_launcher",
+        "n": 105,
+        "fp": 1,
+        "fpr": 0.009523809523809525,
+        "ci_low": 0.00024109291323427107,
+        "ci_high": 0.05192238284091666
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "cat_os_component",
+        "n": 400,
+        "fp": 2,
+        "fpr": 0.005,
+        "ci_low": 0.0006060978093221481,
+        "ci_high": 0.017944144605585428
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.01",
+        "threshold": 0.6978017992541734,
+        "subset": "cat_other",
+        "n": 654,
+        "fp": 3,
+        "fpr": 0.0045871559633027525,
+        "ci_low": 0.0009469826935849915,
+        "ci_high": 0.013346621474828636
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "all",
+        "n": 1556,
+        "fp": 1,
+        "fpr": 0.0006426735218508997,
+        "ci_low": 1.6270952449425703e-05,
+        "ci_high": 0.00357549185647556
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "vt_seen_only",
+        "n": 1385,
+        "fp": 1,
+        "fpr": 0.0007220216606498195,
+        "ci_low": 1.827983868654292e-05,
+        "ci_high": 0.004016214132345394
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "vt_unseen",
+        "n": 171,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.021341374566502893
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "signed_valid",
+        "n": 1486,
+        "fp": 1,
+        "fpr": 0.0006729475100942127,
+        "ci_low": 1.7037410705740948e-05,
+        "ci_high": 0.0037436611236668317
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "unsigned",
+        "n": 70,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.05133379715102374
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "likely_packed",
+        "n": 41,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.08604383629402841
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "not_packed",
+        "n": 1515,
+        "fp": 1,
+        "fpr": 0.0006600660066006601,
+        "ci_low": 1.671128477699742e-05,
+        "ci_high": 0.003672108382524088
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "cat_developer_tool",
+        "n": 397,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.009248851603319804
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "cat_game_or_launcher",
+        "n": 105,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.03452221412650563
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "cat_os_component",
+        "n": 400,
+        "fp": 1,
+        "fpr": 0.0025,
+        "ci_low": 6.32925169048572e-05,
+        "ci_high": 0.013849769962013272
+      },
+      {
+        "model": "logreg",
+        "target_fpr": "0.001",
+        "threshold": 0.9940598015089578,
+        "subset": "cat_other",
+        "n": 654,
+        "fp": 0,
+        "fpr": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.005624610773569273
+      }
+    ],
+    "uncertain_group": [
+      {
+        "sha256": "1ba4543435e5010d771ca05a1931a958fdd53a6e41ca59398b99389ce1d39acb",
+        "category_auto": "other",
+        "reason": "virustotal_13",
+        "score_lightgbm": "0.0010067529835655",
+        "score_logreg": "1.704765420953531e-08",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "34fa043bc76f4054f2839539a46d6c673eeb2124874e9b111fa98e795c30de7e",
+        "category_auto": "developer_tool",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.04306245645553437",
+        "score_logreg": "0.0015871085951005548",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "42236afbe7bc3883aa295a9281cb4ca43880053844236a585a29845bfb8b80bc",
+        "category_auto": "installer",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.007548100497451309",
+        "score_logreg": "1.3120343907088788e-22",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "44a2622b56093306b6b3c2358309a7234939c8b0c48fab703d86e4d125a317c9",
+        "category_auto": "developer_tool",
+        "reason": "invalid_signature",
+        "score_lightgbm": "0.001097392006847247",
+        "score_logreg": "0.0047393460952018076",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "47872cc77f8e18cf642f868f23340a468e537e64521d9a3a416c8b84384d064b",
+        "category_auto": "developer_tool",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.21779433240520155",
+        "score_logreg": "0.14724501088361527",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "4b902e054e868b99da108b369136e1b3a298ab4ce846c4631871e41fbc71e05f",
+        "category_auto": "developer_tool",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.10318413276880599",
+        "score_logreg": "0.7835475022187675",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "True",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "933c7f8f059e2ebf535ba2849ab9df1d01aa9a13fcdce7a54cd63837c50bf2b1",
+        "category_auto": "installer",
+        "reason": "virustotal_8",
+        "score_lightgbm": "0.04327755637638728",
+        "score_logreg": "2.672440886550864e-07",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "a2fb131f94f7767d446d79e7c1d9b4f624c1dbab72e5dc857e291a19d864a80b",
+        "category_auto": "installer",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.5763478030240183",
+        "score_logreg": "0.5326618238546259",
+        "lightgbm_above_0.01": "True",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "d0862276160f90f5439e845a3f6c46601222e1424e96d31d429d138a2946fa67",
+        "category_auto": "game_or_launcher",
+        "reason": "virustotal_2",
+        "score_lightgbm": "0.010279538722928748",
+        "score_logreg": "0.00044922376210037527",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "e2bf5e603de445a33752a686af7eaaa2d818c532e4148f94c845706169539f4e",
+        "category_auto": "developer_tool",
+        "reason": "invalid_signature",
+        "score_lightgbm": "0.001256800161145889",
+        "score_logreg": "0.003973324504534311",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      },
+      {
+        "sha256": "ec24dccbf5fcd19b8c2dfc1cd9f0716d0d6b97ab8bc8726cc026ec805fda3908",
+        "category_auto": "game_or_launcher",
+        "reason": "virustotal_1",
+        "score_lightgbm": "0.0032044160787328903",
+        "score_logreg": "0.026329982081042112",
+        "lightgbm_above_0.01": "False",
+        "lightgbm_above_0.001": "False",
+        "logreg_above_0.01": "False",
+        "logreg_above_0.001": "False"
+      }
+    ]
+  },
+  "e3": {
+    "lightgbm": {
+      "model": "lightgbm",
+      "train_end_month": "2017-06",
+      "fpr_target": 0.01,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "num_rounds": 100,
+      "params": {
+        "objective": "binary",
+        "verbose": -1
+      },
+      "split_counts": {
+        "fit": {
+          "malicious": 167339,
+          "benign": 179313
+        },
+        "val": {
+          "malicious": 12661,
+          "benign": 20687
+        },
+        "test": {
+          "malicious": 220000,
+          "benign": 200000
+        },
+        "test_months": [
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12"
+        ]
+      },
+      "temporal": {
+        "roc_auc": 0.9980878107727272,
+        "tpr_at_1pct": 0.9170909090909091,
+        "observed_fpr": 0.002535,
+        "threshold": 0.848413863680445,
+        "val_roc_auc": 0.9944791751262924,
+        "aut_roc_auc": 0.9980496593689907,
+        "aut_tpr_at_1pct": 0.9135904621662571
+      },
+      "random_runs": [
+        {
+          "roc_auc": 0.999027722875,
+          "tpr_at_1pct": 0.9833045454545455,
+          "observed_fpr": 0.01019,
+          "threshold": 0.5363567929096972,
+          "val_roc_auc": 0.9990087665073114,
+          "seed": 0
+        },
+        {
+          "roc_auc": 0.9990271936704547,
+          "tpr_at_1pct": 0.9822590909090909,
+          "observed_fpr": 0.008995,
+          "threshold": 0.5673893255930251,
+          "val_roc_auc": 0.9989390996934778,
+          "seed": 1
+        },
+        {
+          "roc_auc": 0.9990437922272728,
+          "tpr_at_1pct": 0.9841409090909091,
+          "observed_fpr": 0.011195,
+          "threshold": 0.530265501887297,
+          "val_roc_auc": 0.999067704776898,
+          "seed": 2
+        },
+        {
+          "roc_auc": 0.9990465630227273,
+          "tpr_at_1pct": 0.9824227272727273,
+          "observed_fpr": 0.009815,
+          "threshold": 0.5567112621773764,
+          "val_roc_auc": 0.9990357024075468,
+          "seed": 3
+        },
+        {
+          "roc_auc": 0.999003178875,
+          "tpr_at_1pct": 0.9835272727272727,
+          "observed_fpr": 0.01016,
+          "threshold": 0.5516624896723742,
+          "val_roc_auc": 0.9991391660447516,
+          "seed": 4
+        }
+      ],
+      "summary": {
+        "roc_auc": {
+          "random_mean": 0.999029690134091,
+          "random_std": 1.7295322349194215e-05,
+          "temporal": 0.9980878107727272,
+          "gap_mean": 0.0009418793613637178,
+          "gap_std": 1.7295322349194215e-05
+        },
+        "tpr_at_1pct": {
+          "random_mean": 0.983130909090909,
+          "random_std": 0.0007856433905978521,
+          "temporal": 0.9170909090909091,
+          "gap_mean": 0.06604000000000003,
+          "gap_std": 0.0007856433905978521
+        },
+        "observed_fpr": {
+          "random_mean": 0.010071,
+          "random_std": 0.0007919548598247252,
+          "temporal": 0.002535,
+          "gap_mean": 0.007536000000000001,
+          "gap_std": 0.0007919548598247255
+        }
+      },
+      "monthly": [
+        {
+          "month": "2017-07",
+          "malicious": 29501,
+          "benign": 29785,
+          "roc_auc": 0.995114374506967,
+          "tpr_at_1pct": 0.9158672587369919,
+          "observed_fpr": 0.005976162497901628
+        },
+        {
+          "month": "2017-08",
+          "malicious": 30499,
+          "benign": 20215,
+          "roc_auc": 0.9970059669627279,
+          "tpr_at_1pct": 0.8599626217253025,
+          "observed_fpr": 0.0016324511501360375
+        },
+        {
+          "month": "2017-09",
+          "malicious": 30861,
+          "benign": 20561,
+          "roc_auc": 0.9989965092770168,
+          "tpr_at_1pct": 0.9318881436116782,
+          "observed_fpr": 0.0017508876027430573
+        },
+        {
+          "month": "2017-10",
+          "malicious": 29139,
+          "benign": 29439,
+          "roc_auc": 0.9993149927367128,
+          "tpr_at_1pct": 0.9414873537183843,
+          "observed_fpr": 0.0010530248989435783
+        },
+        {
+          "month": "2017-11",
+          "malicious": 51636,
+          "benign": 60449,
+          "roc_auc": 0.9976002050249777,
+          "tpr_at_1pct": 0.9057827872027268,
+          "observed_fpr": 0.003358202782510877
+        },
+        {
+          "month": "2017-12",
+          "malicious": 48364,
+          "benign": 39551,
+          "roc_auc": 0.9995468711800672,
+          "tpr_at_1pct": 0.9417955504093954,
+          "observed_fpr": 0.0006573790801749639
+        }
+      ],
+      "created": "2026-11-08 13:20:05"
+    },
+    "logreg": {
+      "model": "logreg",
+      "C": 0.01,
+      "max_iter": 1000,
+      "train_end_month": "2017-06",
+      "fpr_target": 0.01,
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "split_counts": {
+        "fit": {
+          "malicious": 167339,
+          "benign": 179313
+        },
+        "val": {
+          "malicious": 12661,
+          "benign": 20687
+        },
+        "test": {
+          "malicious": 220000,
+          "benign": 200000
+        },
+        "test_months": [
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12"
+        ]
+      },
+      "temporal": {
+        "roc_auc": 0.9913298437159092,
+        "tpr_at_1pct": 0.5354,
+        "observed_fpr": 0.00302,
+        "threshold": 0.9853441507589222,
+        "val_roc_auc": 0.9753321178363588,
+        "n_iter": 330,
+        "converged": true,
+        "aut_roc_auc": 0.9919658775366738,
+        "aut_tpr_at_1pct": 0.5403800203729622
+      },
+      "random_runs": [
+        {
+          "roc_auc": 0.9941707251022727,
+          "tpr_at_1pct": 0.9278227272727273,
+          "observed_fpr": 0.01009,
+          "threshold": 0.8318208016278216,
+          "val_roc_auc": 0.9942767988927165,
+          "n_iter": 297,
+          "converged": true,
+          "seed": 0
+        },
+        {
+          "roc_auc": 0.9943330171363636,
+          "tpr_at_1pct": 0.9310863636363637,
+          "observed_fpr": 0.01012,
+          "threshold": 0.8178511633134697,
+          "val_roc_auc": 0.994324672635176,
+          "n_iter": 313,
+          "converged": true,
+          "seed": 1
+        },
+        {
+          "roc_auc": 0.9941451315454545,
+          "tpr_at_1pct": 0.9350454545454545,
+          "observed_fpr": 0.01103,
+          "threshold": 0.8098213252869408,
+          "val_roc_auc": 0.994920370281998,
+          "n_iter": 307,
+          "converged": true,
+          "seed": 2
+        },
+        {
+          "roc_auc": 0.9942344740454544,
+          "tpr_at_1pct": 0.9341,
+          "observed_fpr": 0.010595,
+          "threshold": 0.8133622281819247,
+          "val_roc_auc": 0.9948431495803381,
+          "n_iter": 294,
+          "converged": true,
+          "seed": 3
+        },
+        {
+          "roc_auc": 0.9942117743977275,
+          "tpr_at_1pct": 0.9249909090909091,
+          "observed_fpr": 0.00941,
+          "threshold": 0.8420478810306347,
+          "val_roc_auc": 0.9937099404127872,
+          "n_iter": 319,
+          "converged": true,
+          "seed": 4
+        }
+      ],
+      "summary": {
+        "roc_auc": {
+          "random_mean": 0.9942190244454545,
+          "random_std": 7.259231043144795e-05,
+          "temporal": 0.9913298437159092,
+          "gap_mean": 0.0028891807295453598,
+          "gap_std": 7.259231043144795e-05
+        },
+        "tpr_at_1pct": {
+          "random_mean": 0.930609090909091,
+          "random_std": 0.004225616733313551,
+          "temporal": 0.5354,
+          "gap_mean": 0.39520909090909095,
+          "gap_std": 0.004225616733313551
+        },
+        "observed_fpr": {
+          "random_mean": 0.010249,
+          "random_std": 0.0006073549209482047,
+          "temporal": 0.00302,
+          "gap_mean": 0.007228999999999999,
+          "gap_std": 0.0006073549209482047
+        }
+      },
+      "monthly": [
+        {
+          "month": "2017-07",
+          "malicious": 29501,
+          "benign": 29785,
+          "roc_auc": 0.9842675554364032,
+          "tpr_at_1pct": 0.6419782380258297,
+          "observed_fpr": 0.005774718818197079
+        },
+        {
+          "month": "2017-08",
+          "malicious": 30499,
+          "benign": 20215,
+          "roc_auc": 0.9918697009540955,
+          "tpr_at_1pct": 0.6237253680448539,
+          "observed_fpr": 0.0024239426168686617
+        },
+        {
+          "month": "2017-09",
+          "malicious": 30861,
+          "benign": 20561,
+          "roc_auc": 0.9940304596062935,
+          "tpr_at_1pct": 0.5221152911441626,
+          "observed_fpr": 0.0023345168036574097
+        },
+        {
+          "month": "2017-10",
+          "malicious": 29139,
+          "benign": 29439,
+          "roc_auc": 0.9957817231393701,
+          "tpr_at_1pct": 0.4778818765228731,
+          "observed_fpr": 0.0018003328917422466
+        },
+        {
+          "month": "2017-11",
+          "malicious": 51636,
+          "benign": 60449,
+          "roc_auc": 0.9883189964284891,
+          "tpr_at_1pct": 0.5201216205747928,
+          "observed_fpr": 0.0037717745537560587
+        },
+        {
+          "month": "2017-12",
+          "malicious": 48364,
+          "benign": 39551,
+          "roc_auc": 0.9953894596738389,
+          "tpr_at_1pct": 0.4741336531304276,
+          "observed_fpr": 0.0013653257819018483
+        }
+      ],
+      "created": "2026-11-08 13:37:29"
+    }
+  },
+  "e4": "logistic regression results are under e1.logreg, e2.results (model=logreg) and e3.logreg",
+  "sources": [
+    "thresholds.json",
+    "thresholds_lr.json",
+    "metrics_e1_lgbm.json",
+    "metrics_e4_lr.json",
+    "metrics_e3_lgbm.json",
+    "metrics_e3_lr.json",
+    "e4_c_grid.json",
+    "e1_val_curve_lgbm.json",
+    "e2/results_e2.json",
+    "e2/uncertain_scores.csv"
+  ],
+  "created": "2026-12-06 22:27:45"
+}

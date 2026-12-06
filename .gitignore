@@ -1,3 +1,5 @@
 e2/inventory_private.csv
 e2/paper_notes.md
 e2/false_positives_private.csv
+__pycache__/
+Data/

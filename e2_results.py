@@ -6,7 +6,8 @@
 #   results_e2_table.csv          one row per model x threshold x subset             -> commit
 #   uncertain_scores.csv          scores of the uncertain group (reported apart)     -> commit
 #   false_positives_private.csv   paths/signers of flagged files, for the Discussion -> gitignored
-import csv, json, time
+#                                 (only written when e2/inventory_private.csv exists, i.e. on the author's machine)
+import csv, json, os, time
 from collections import Counter
 import numpy as np
 import lightgbm as lgb
@@ -92,15 +93,15 @@ if __name__ == "__main__":
             w.writerow([shas[i], cat_raw[shas[i]], reasons[shas[i]], s_lgbm[i], s_lr[i]]
                        + [bool(models[m][0][i] > t) for m in models for t in models[m][1].values()])
 
-    priv = read("e2/inventory_private.csv")
+    priv = read("e2/inventory_private.csv") if os.path.exists("e2/inventory_private.csv") else {}
     lo_thr = {m: min(models[m][1].values()) for m in models}  # the 1% threshold flags a superset
-    with open("e2/false_positives_private.csv", "w", newline="", encoding="utf-8") as f:
+    with open("e2/false_positives_private.csv", "w", newline="", encoding="utf-8") if priv else open(os.devnull, "w") as f:
         w = csv.writer(f)
         w.writerow(["path", "category", "signature", "signer", "packed", "vt_found", "score_lightgbm", "score_logreg"])
         for i in benign:
             if any(models[m][0][i] > lo_thr[m] for m in models):
                 h = shas[i]
-                w.writerow([priv[h]["path"], cat[h], sig[h]["status"], sig[h]["signer"], log[h]["packed"],
+                w.writerow([priv[h]["path"] if h in priv else "", cat[h], sig[h]["status"], sig[h]["signer"], log[h]["packed"],
                             vt[h]["found"], round(float(s_lgbm[i]), 4), round(float(s_lr[i]), 4)])
 
     res = {"n_inventory": len(inv), "n_scored": len(shas), "n_presumed_benign": len(benign),

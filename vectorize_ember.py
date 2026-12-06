@@ -1,13 +1,14 @@
 # vectorize_ember.py -- low-memory replacement for ember.create_vectorized_features
 # Same output files and row order as EMBER's version, but uses a few workers
 # and opens the output memmap once in the main process.
+import os
 import json
 import multiprocessing as mp
 import numpy as np
 from tqdm import tqdm
 from ember.features import PEFeatureExtractor
 
-DATA_DIR = "C:/Users/jeesh/Class Work/CSEC 620/research_paper/Data/ember"
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 FEATURE_VERSION = 1
 WORKERS = 4
 

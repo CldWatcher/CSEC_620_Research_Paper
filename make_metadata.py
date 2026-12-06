@@ -1,8 +1,9 @@
+import os
 import json
 import pandas as pd
 from tqdm import tqdm
 
-DATA_DIR = "C:/Users/jeesh/Class Work/CSEC 620/research_paper/Data/ember"
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 KEYS = ["sha256", "appeared", "label", "avclass"]   # avclass may not exist in 2017 data
 
 def read_meta(paths, subset):

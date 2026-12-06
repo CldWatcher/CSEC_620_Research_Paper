@@ -11,7 +11,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss, roc_auc_score
 
-DATA_DIR = os.environ.get("EMBER_DIR", "C:/Users/jeesh/Class Work/CSEC 620/CSEC_620_Research_Paper/Data/ember")
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 DIM = int(os.environ.get("EMBER_DIM", 2351))
 VAL_MONTH = "2017-10"
 FPR_TARGETS = [0.01, 0.001]

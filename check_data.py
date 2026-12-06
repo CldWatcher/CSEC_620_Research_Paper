@@ -1,10 +1,11 @@
 # check_data.py -- sanity checks + counts for Table II
+import os
 import json
 import numpy as np
 import pandas as pd
 import ember
 
-DATA_DIR = "C:/Users/jeesh/Class Work/CSEC 620/research_paper/Data/ember"
+DATA_DIR = os.environ.get("EMBER_DIR", "Data/ember")   # run from the repo root, or set EMBER_DIR
 
 X_train, y_train, X_test, y_test = ember.read_vectorized_features(DATA_DIR, feature_version=1)
 meta = pd.read_csv(f"{DATA_DIR}/metadata.csv", index_col=0)
