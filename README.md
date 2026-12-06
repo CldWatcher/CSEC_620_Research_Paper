@@ -26,11 +26,19 @@ conda activate ember17
 ```
 
 LIEF 0.8.3 can no longer be installed with a plain `pip install lief==0.8.3`. It was installed (build
-`0.8.3-18d5b75`) from the `0.8.3.post3` source archive:
+`0.8.3-18d5b75`) from the `0.8.3.post3` source archive on PyPI, which pip builds into a local
+`cp36-win_amd64` wheel; `environment.yml` does this for you. The same steps by hand:
 
 ```bash
-# TODO (JD): paste the exact command you used here
+conda create -n ember17 python=3.6.13 -y
+conda activate ember17
+pip install https://files.pythonhosted.org/packages/bc/71/447eb3ac7e942cec17c065100931e5f3d3a11428fae686b01a2d7d2da746/lief-0.8.3.post3.zip
+pip install https://github.com/elastic/ember/archive/refs/heads/master.zip    # ember 0.1.0, after LIEF
+pip install lightgbm==4.3.0 numpy==1.19.5 pandas==1.1.5 scikit-learn==0.24.2 scipy==1.5.4 tqdm==4.64.1 pytest==7.0.1
 ```
+
+These URLs are the ones pip recorded for the environment the results were produced in
+(`direct_url.json` in each package's `dist-info`).
 
 Check the install with `python lief_smoke_test.py` (expects `LIEF 0.8.3-18d5b75` and 2,351 features per
 file; the reference output is in `smoke_v1.txt`, the file list in `test_files.txt`).
@@ -87,6 +95,26 @@ any test data or personal file was scored (see the git history: `thresholds.json
 results, `thresholds_lr.json` before the E4 results). `reproduce.py` never reruns the threshold stages
 (`e1_lightgbm.py thresholds`, `e4_logreg.py thresholds`).
 
+## Tests
+
+```bash
+python -m pytest tests -v
+```
+
+`tests/test_pipeline.py` runs on the real pipeline, not synthetic data:
+
+- the LIEF version and the 2,351-dimensional EMBER v1 extractor;
+- real EMBER rows: the first rows of `train_features_0.jsonl` and `test_features.jsonl` are re-extracted
+  and must equal the rows of `X_train.dat` / `X_test.dat`; row order matches `metadata.csv`;
+- the frozen thresholds are recomputed from the frozen main models on the validation month and must
+  equal `thresholds.json` / `thresholds_lr.json`; validation ROC-AUC and test-set scores must match too;
+- the frozen files are unchanged since their commit (`reproduce.py check`);
+- E2: the committed feature vectors give the committed scores; on the author's machine, a few of the
+  author's own files are re-extracted with `e2_extract_score.py` and must equal the committed vectors;
+- the Clopper-Pearson intervals, the E2 set sizes, the half-up rounding, and the generated paper tables.
+
+Tests that need the EMBER data or the author's files are skipped when those are not present.
+
 ## E2: personal benign collection
 
 E2 uses executables sampled from the author's own Windows machine. **No binaries and no file paths are
@@ -111,6 +139,7 @@ group that is reported on its own. `e2/inventory_private.csv` (full paths) is gi
 
 ```
 reproduce.py, Makefile     run everything (see above)
+tests/                     pytest suite on the real pipeline
 collect_results.py         metrics.json + paper/*.tex
 vectorize_ember.py, make_metadata.py, check_data.py    EMBER preparation
 e1_*.py ... e4_*.py        experiments

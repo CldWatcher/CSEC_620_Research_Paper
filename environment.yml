@@ -14,12 +14,13 @@ dependencies:
   - wheel=0.37.1=pyhd3eb1b0_0
   - wincertstore=0.2=py36h7fe50ca_0
   - pip:
+      - https://files.pythonhosted.org/packages/bc/71/447eb3ac7e942cec17c065100931e5f3d3a11428fae686b01a2d7d2da746/lief-0.8.3.post3.zip    # LIEF 0.8.3 (build 0.8.3-18d5b75), built from source
+      - https://github.com/elastic/ember/archive/refs/heads/master.zip    # ember 0.1.0, after LIEF
+      - pytest==7.0.1
       - colorama==0.4.5
       - dataclasses==0.8
-      - ember==0.1.0
       - importlib-resources==5.4.0
       - joblib==1.1.1
-      - lief==0.8.3
       - lightgbm==4.3.0
       - numpy==1.19.5
       - pandas==1.1.5
@@ -32,4 +33,3 @@ dependencies:
       - tqdm==4.64.1
       - tzdata==2026.6
       - zipp==3.6.0
-prefix: C:\Users\jeesh\anaconda3\envs\ember17
