@@ -174,4 +174,36 @@ if __name__ == "__main__":
               flagged("lightgbm_above_0.01"), flagged("lightgbm_above_0.001"),
               flagged("logreg_above_0.01"), flagged("logreg_above_0.001")))
 
+    # ---------------- E2 collection table ----------------
+    inv_sum = load("e2/inventory_summary.json")
+    names = [("program_files", "\\texttt{Program Files}"), ("program_files_x86", "\\texttt{Program Files (x86)}"),
+             ("system32", "\\texttt{System32} (top level)"), ("user_programs", "Per-user programs"),
+             ("downloads", "\\texttt{Downloads}")]
+    body = ""
+    tot = {"pe_files_found": 0, "sampled": 0, "kept": 0}
+    for key, label in names:
+        r = inv_sum[key]
+        body += "{} & {} & {} & {} \\\\\n".format(label, num(r["pe_files_found"]), num(r["sampled"]), num(r["kept"]))
+        for k in tot:
+            tot[k] += r[k]
+    body += "\\midrule\nTotal & {} & {} & {} \\\\\n\\midrule\n".format(num(tot["pe_files_found"]), num(tot["sampled"]), num(tot["kept"]))
+    log = read_csv("e2/extract_log.csv")
+    drops = {}
+    for r in log:
+        if r["drop_reason"]:
+            drops[r["drop_reason"]] = drops.get(r["drop_reason"], 0) + 1
+    res_all = {(r["model"], r["subset"]): r["n"] for r in e2["results"] if r["target_fpr"] == "0.01"}
+    funnel = [("Deleted or updated before scoring (dropped)", drops.get("missing", 0) + drops.get("changed", 0)),
+              ("Unparseable (logged)", drops.get("unparseable", 0) + drops.get("error", 0)),
+              ("Scored", e2["n_scored"]),
+              ("Uncertain group (excluded from FPR)", e2["n_uncertain"]),
+              ("Presumed benign (used for FPR)", e2["n_presumed_benign"]),
+              ("\\quad never seen by VirusTotal", res_all[("lightgbm", "vt_unseen")]),
+              ("\\quad validly signed / unsigned", "{} / {}".format(num(res_all[("lightgbm", "signed_valid")]),
+                                                                    num(res_all[("lightgbm", "unsigned")]))),
+              ("\\quad likely packed", res_all[("lightgbm", "likely_packed")])]
+    for label, v in funnel:
+        body += "\\multicolumn{{3}}{{@{{}}l}}{{{}}} & {} \\\\\n".format(label, v if isinstance(v, str) else num(v))
+    write("tab_e2_collection.tex", body)
+
     print("wrote metrics.json and", ", ".join(sorted(os.listdir(OUT_DIR))), "in", OUT_DIR + "/")

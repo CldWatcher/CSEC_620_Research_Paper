@@ -1,0 +1,394 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Table rows and the results figure are read from files written by collect_results.py
+% (make reproduce); do not type their numbers by hand. \tabinput uses TeX's primitive \input,
+% which, unlike LaTeX's \input, can be followed by \midrule/\bottomrule inside a tabular.
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1.tex }\makeatother
+
+\begin{document}
+
+\title{From Benchmark to Desktop: Measuring the False-Positive Rate of an EMBER-Trained Malware Detector on Everyday Software}
+
+\author{\IEEEauthorblockN{Jeeshan Huq}
+\IEEEauthorblockA{\textit{Rochester Institute of Technology}\\
+Rochester, NY, USA\\
+jdh1501@rit.edu}}
+
+\maketitle
+
+\begin{abstract}
+Machine-learning models that decide whether a Windows program is malware, using only features read from the file without running it, report near-perfect scores on public benchmarks. The baseline model of the EMBER benchmark, a LightGBM classifier, reaches a ROC-AUC above 0.999, but EMBER's benign samples are files that no antivirus engine flagged, and its test score says little about how often the model would flag ordinary software on a real computer. In this paper I reproduce the EMBER LightGBM baseline and extend its evaluation in three ways. First, I apply the trained model, with decision thresholds frozen on a time-based validation set, to 1,556 verified, presumed-benign executables sampled from my own Windows machine and report the false-positive rate (FPR) overall and by software category. Second, I compare a time-based split against a size- and ratio-matched random split to measure how much random splitting overstates performance. Third, I compare LightGBM against logistic regression on all of these tests. The reproduced baseline reaches a ROC-AUC of 0.99907 against the published 0.99911, but thresholds frozen for a 1\% FPR already produce a 1.30\% FPR on the EMBER test months. On my own machine, LightGBM flagged none of the presumed-benign files at either frozen threshold (95\% upper bound 0.24\%), while logistic regression flagged 0.45\% at the 1\% threshold, mostly signed system and vendor files. The one file LightGBM did flag had been set aside by the same zero-detection rule that defines EMBER's benign class. On EMBER itself, a random split overstates detection at a 1\% FPR by 6.6 percentage points for LightGBM and 39.5 points for logistic regression relative to a time-based split, even though ROC-AUC changes by less than 0.003. These results suggest that ROC-AUC on a randomly split benchmark hides how a detector behaves at a fixed operating point over time, and that a benign set defined by zero antivirus detections leaves out the files most likely to cause false positives.
+\end{abstract}
+
+\begin{IEEEkeywords}
+malware detection, portable executable, EMBER, false positives, concept drift, reproducibility
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Static malware detection classifies an executable as malicious or benign before it runs, using only information that can be read from the file, such as header fields, imported functions, section properties, and byte statistics~\cite{anderson2018ember,saxe2015deep}. Because nothing is executed, static detectors are safe to run on every file a machine sees, and because they read a fixed set of features instead of analyzing the program's code paths, their cost depends on the size of the file rather than the complexity of the program. This is why they are a common first layer in endpoint protection.
+
+On public benchmarks these detectors look close to solved. The EMBER LightGBM baseline reaches a ROC-AUC of 0.99911 and detects about 98.2\% of malware at a 1\% false-positive rate~\cite{anderson2018ember}. A score like this does not tell us whether a detector is usable in practice. A product that flags even a small fraction of the software people install every day will be turned off, and because benign files far outnumber malicious ones on a normal machine, the false-positive rate on ordinary software is what decides whether a detector is viable~\cite{arp2022dos}. That number is rarely measured outside curated benchmarks.
+
+There are reasons to expect benchmark numbers to be optimistic. EMBER only labeled a file benign if no antivirus engine flagged it, which leaves out the ambiguous files that cause trouble in practice, and the authors themselves describe the dataset as relatively easy~\cite{anderson2018ember}. Prior work has shown that ignoring the time order of samples inflates reported results~\cite{pendlebury2019tesseract}, and a review of security papers found pitfalls like sampling bias and inappropriate baselines to be widespread~\cite{arp2022dos}. Benign software is also the hardest part of a malware dataset to collect and share~\cite{raff2020survey}. EMBER's own paper gives a warning sign: the previously published Adobe Malware Classifier produced a 53\% false-positive rate when applied to the EMBER test set~\cite{anderson2018ember}.
+
+This paper follows the reproduction-and-extension track. I reproduce the EMBER baseline and then move its evaluation from the benchmark to a real desktop, answering four questions:
+\begin{enumerate}
+  \item[\textbf{Q1}] Can the EMBER LightGBM baseline be reproduced close to the published numbers?
+  \item[\textbf{Q2}] What is its false-positive rate on benign software from an ordinary Windows machine, and which software categories cause the most false positives?
+  \item[\textbf{Q3}] How much does a random split overstate performance compared with a time-based split?
+  \item[\textbf{Q4}] How does a simpler model, logistic regression, compare on all three?
+\end{enumerate}
+
+The contributions are: (1) a reproduction of the EMBER baseline with thresholds chosen on a held-out validation set and frozen before any test data is scored; (2) a category-level false-positive analysis on a verified, presumed-benign collection from one real machine, released as hashes and feature vectors only; (3) a matched comparison of temporal and random splits on PE data, following the constraints of TESSERACT~\cite{pendlebury2019tesseract}; and (4) a fully reproducible pipeline that regenerates every table and figure with a single \texttt{make reproduce} command.
+
+%=====================================================================
+\section{Background}
+%=====================================================================
+\subsection{The PE File Format}
+Windows executables (\texttt{.exe}) and libraries (\texttt{.dll}) use the Portable Executable format. A PE file starts with a DOS header and a PE header that describe the target machine, timestamps, and characteristics, followed by an optional header with fields like the entry point and subsystem. The body is split into sections (for example \texttt{.text} for code and \texttt{.data} for data), each with its own size, permissions, and entropy. Import and export tables list the library functions the file uses and provides. These structures can all be parsed without running the file, which is what makes static detection possible.
+
+\subsection{Static and Dynamic Detection}
+Dynamic detection runs a sample in a sandbox and observes its behavior. It is harder to evade with simple obfuscation but is slow and needs isolated infrastructure. Static detection only reads the file, so it scales to every file on a machine, but it can be fooled by packing, where the real code is compressed or encrypted and only unpacked at run time~\cite{raff2020survey}. Packing is also common in legitimate software, which is one reason I expected it to matter for false positives.
+
+Static detection in this paper means feature-based classification, not static program analysis. Analysis tools that reason about every execution path, such as symbolic execution, can run into path explosion as programs grow. A feature-based detector instead reads a fixed set of properties from the headers, tables, and raw bytes once, so its cost does not depend on the number of paths through the program. The trade-off is that it sees only what those features capture.
+
+\subsection{EMBER Features}
+EMBER converts each PE file into a fixed-length vector built from eight groups of features~\cite{anderson2018ember}: general file information, header fields, imported functions, exported functions, section information, a byte histogram, a byte-entropy histogram, and string statistics. Imports, exports, and section names are hashed into fixed-size buckets. The byte-entropy histogram comes from Saxe and Berlin~\cite{saxe2015deep}, who used a two-dimensional histogram of byte values against local entropy to train a neural network on static features. The original EMBER release uses a 2,351-dimensional feature vector; a later release in the same repository uses a 2,381-dimensional version. Feature vectors are only comparable when they come from the same feature version and the same version of the LIEF parsing library, so this paper uses one version throughout (Section~\ref{sec:method-data}).
+
+\subsection{LightGBM}
+LightGBM is a gradient-boosted decision tree library~\cite{ke2017lightgbm}. It speeds up training with gradient-based one-side sampling, which keeps the samples with the largest gradients and subsamples the rest, and with exclusive feature bundling, which merges sparse features that are rarely non-zero at the same time. Both fit EMBER well, since many of its hashed features are sparse. LightGBM is the baseline model in EMBER. Each tree splits on one feature at a time, so the ensemble can combine features in ways a linear model cannot, for example treating high section entropy as suspicious only when few imports are present. For each file, the model sums the outputs of its trees and passes the sum through a logistic function, giving a score between 0 and 1. That score is fitted to the training data, not to the files a model will see later, so a deployed detector turns it into a decision with a threshold, and the next subsection explains why that threshold matters.
+
+\subsection{Detection Metrics and Operating Points}
+\label{sec:bg-metrics}
+A detector is usually judged by two rates: the true-positive rate (TPR), the share of malware it flags, and the false-positive rate (FPR), the share of benign files it flags (Section~\ref{sec:method-metrics} gives the formulas). Both depend on the threshold. The ROC curve traces TPR against FPR over every possible threshold, and the area under it (ROC-AUC) summarizes how well the scores rank malware above benign files, without choosing a threshold. A deployed product, however, runs at a single threshold, its \emph{operating point}, usually chosen for a target FPR such as 1\% or 0.1\%, because false alarms on clean software are what users notice~\cite{arp2022dos}. Two detectors with nearly the same ROC-AUC can therefore behave very differently in practice: strict operating points occupy only the leftmost 1\% or less of the ROC curve, so they barely affect ROC-AUC. And if the score distribution shifts after the threshold is set, the observed FPR moves away from its target even when the ranking, and so the ROC-AUC, stays the same. This paper therefore reports TPR and FPR at fixed thresholds alongside ROC-AUC.
+
+%=====================================================================
+\section{Related Work}
+%=====================================================================
+\subsection{Benchmark Datasets}
+EMBER~\cite{anderson2018ember} released features for 1.1 million PE files: 900K training samples (300K malicious, 300K benign, and 300K unlabeled) and 200K test samples taken from the two months after the training period, so its split is temporal. Malicious files had more than 40 VirusTotal detections and benign files had none. SOREL-20M~\cite{harang2020sorel} scaled the same idea to about 20 million files with EMBER-style features and released about 9.9 million disarmed malware binaries, arguing that a dataset this size is needed to measure performance confidently at very low false-positive rates. BODMAS~\cite{yang2021bodmas} provides 57,293 malware and 77,142 benign samples from August 2019 to September 2020 with timestamps and family labels for 581 families, built to study concept drift. Most recently, EMBER2024~\cite{joyce2025ember2024} covers over 3.2 million files across six file formats, adds a challenge set of malware that antivirus products initially missed, and introduces a third feature version. The release of a harder successor by the original authors is itself a sign that the original benchmark is seen as limited.
+
+\subsection{Learning from Raw Bytes}
+MalConv~\cite{raff2017malconv} skips hand-built features and applies a gated convolutional network with global max pooling to the raw bytes of an entire executable. Trained on EMBER binaries, it reached a ROC-AUC of 0.99821, slightly below the LightGBM baseline~\cite{anderson2018ember}. Since EMBER does not distribute raw binaries, I report MalConv only as a published comparison point and do not retrain it.
+
+\subsection{Evaluation Bias and Concept Drift}
+TESSERACT~\cite{pendlebury2019tesseract} showed that Android malware classifiers reporting F1 scores near 0.99 were inflated by two biases: \emph{spatial bias}, from unrealistic malware-to-benign ratios in the test set, and \emph{temporal bias}, from training on data newer than some of the test data. It proposed constraints to remove both and a metric, Area Under Time (AUT), to summarize performance as a model ages. Transcend~\cite{jordaney2017transcend} uses conformal evaluation to flag predictions that become unreliable as malware changes, before overall accuracy drops. Arp et al.~\cite{arp2022dos} identified ten common pitfalls in ML security research, including sampling bias, data snooping, and the base-rate problem, and found them in many papers from top venues. Dambra et al.~\cite{dambra2023decoding} built their own Windows dataset and showed that reported detection results depend heavily on how the benign and malicious sets are assembled.
+
+\subsection{Gap}
+These works show that benchmark construction and split strategy can inflate results, and the surveys point to benign data as the weakest part of malware datasets~\cite{raff2020survey}. However, I found little work that takes a benchmark-trained PE detector, freezes its operating point, and measures its false-positive rate on the software actually installed on a real machine, broken down by the kind of software. This paper aims to fill that gap at the scale of a single-machine case study.
+
+%=====================================================================
+\section{Methodology}
+%=====================================================================
+Fig.~\ref{fig:pipeline} summarizes the pipeline. All four experiments share the same feature extraction, models, and frozen thresholds. Table~\ref{tab:experiments} lists what each experiment uses.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=3.5mm and 4mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=6mm, inner sep=2pt, text width=21mm},
+  res/.style={box, fill=gray!12},
+  arr/.style={-{Stealth[length=1.6mm]}, thin}]
+\node[box] (ember) {EMBER features\\(train months)};
+\node[box, below=of ember] (val) {Validation\\(last train month)};
+\node[box, right=of ember] (train) {Train LightGBM\\and LR};
+\node[box, below=of train] (thr) {Pick thresholds at\\1\% / 0.1\% FPR};
+\node[box, below=of thr, fill=yellow!20] (frz) {\texttt{thresholds.json}\\(committed, frozen)};
+\node[box, right=of train] (retrain) {Full retrain\\(AUC check only)};
+\node[res, below=of retrain] (e1) {E1: EMBER test};
+\node[res, below=of e1] (e2) {E2: Own files};
+\node[res, below=of e2] (e3) {E3: Temporal\\vs.\ random};
+\node[box, left=of e2, xshift=-27mm] (own) {Own PE files\\$\rightarrow$ verify $\rightarrow$\\same extractor};
+\draw[arr] (ember) -- (train);
+\draw[arr] (val) -- (thr);
+\draw[arr] (train) -- (thr);
+\draw[arr] (thr) -- (frz);
+\draw[arr] (train) -- (retrain);
+\draw[arr] (retrain) -- (e1);
+\draw[arr] (frz.east) -- (e1.west);
+\draw[arr] (frz.east) -- (e2.west);
+\draw[arr] (frz.east) -- (e3.west);
+\draw[arr] (own.south) |- ([yshift=-3mm]frz.south) -| (e2.south west);
+\end{tikzpicture}
+\caption{Pipeline. Thresholds are set on the validation month, committed to \texttt{thresholds.json}, and never changed before any test data or personal files are scored. Thresholded results use the main (early-trained) model; the full retrain is used only for the ROC-AUC comparison. E4 runs logistic regression through the same path.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Experiments and the question each answers}
+\label{tab:experiments}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{1.05cm}L{1.35cm}L{2.05cm}L{2.45cm}@{}}
+\toprule
+Exp. & Data & Split & Main metrics \\
+\midrule
+E1 (Q1) & EMBER & Official train/test & ROC-AUC vs.\ published; TPR at frozen thresholds \\
+E2 (Q2) & Own PE files & Test only & FPR overall and per category, 95\% CI \\
+E3 (Q3) & EMBER labeled & Temporal vs.\ matched random; per month & ROC-AUC, TPR at 1\% FPR, gap (mean $\pm$ std), AUT \\
+E4 (Q4) & Same as E1--E3 & Same as E1--E3 & Same metrics, LR vs.\ LightGBM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dataset and Splits}
+\label{sec:method-data}
+I use the EMBER 2017 release with its 2,351-feature version, because it is the release described in the original paper~\cite{anderson2018ember} and so the only one with published numbers to reproduce. Feature version 1 was computed with LIEF 0.8.3~\cite{anderson2018ember}, and features from a different LIEF version are not guaranteed to match. That version can no longer be installed with a plain \texttt{pip install lief==0.8.3}; I installed it (build \texttt{0.8.3-18d5b75}) from its \texttt{0.8.3.post3} source archive in a Python 3.6.13 environment, and the exact commands are in the repository's README and environment file. Before collecting data, I ran a smoke test on eight current Windows files, including system DLLs, a signed Microsoft program, two large applications, and a 32-bit installer. All eight produced complete 2,351-dimensional vectors with non-empty header, section, and import features. The official test set of 200K samples from the last two months of the release is kept untouched until final evaluation. From the labeled training data, the last month before the test period is held out as a time-based validation set, and models used for threshold selection are trained on the earlier months only. The 300K unlabeled samples are left out of every split. Table~\ref{tab:splits} gives the months and sample counts, which are also recorded in \texttt{metrics.json}.
+
+\begin{table}[t]
+\centering
+\caption{Data splits (EMBER 2017, labeled samples only)}
+\label{tab:splits}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llL{1.55cm}rr@{}}
+\toprule
+Split & Months & Use & Malicious & Benign \\
+\midrule
+\tabinput{tab_splits}
+\bottomrule
+\multicolumn{5}{@{}l}{\scriptsize $^{*}$Benign ``appeared'' dates begin in Dec.\ 2006.}
+\end{tabular}
+\end{table}
+
+\subsection{Models}
+\textbf{LightGBM.} Following~\cite{anderson2018ember}, the baseline uses LightGBM's default settings: 100 boosting rounds, 31 leaves per tree, and a learning rate of 0.1, with no additional tuning. With default settings and no row or feature subsampling, LightGBM training is deterministic, so I expect seed-to-seed variance for this model to come almost entirely from data resampling in E3 rather than from the model itself.
+
+\textbf{Logistic regression (LR).} LR is the simple comparison model. Features are standardized with a scaler fit on the training split only. I use L2 regularization and choose the inverse regularization strength $C$ from $\{10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}, 1\}$ by validation ROC-AUC, with the \texttt{lbfgs} solver and a 1{,}000-iteration limit. $C=10^{-2}$ gave the highest validation ROC-AUC (0.99728) and converged in 387 iterations. Validation ROC-AUC was nearly flat for $C \ge 10^{-2}$, and only $C=1$ reached the iteration limit without converging. Table~\ref{tab:hparams} lists every hyperparameter used.
+
+\begin{table}[t]
+\centering
+\caption{Hyperparameters}
+\label{tab:hparams}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Model & Setting & Value \\
+\midrule
+\multirow{4}{*}{LightGBM} & Boosting rounds & 100 \\
+ & Leaves per tree & 31 \\
+ & Learning rate & 0.1 \\
+ & Other & Library defaults \\
+\midrule
+\multirow{5}{*}{LR} & Penalty & L2 \\
+ & $C$ grid & $10^{-4}$ to $1$ (5 values) \\
+ & Selected $C$ & $10^{-2}$ \\
+ & Solver / max iter. & \texttt{lbfgs} / 1,000 \\
+ & Scaling & Standardized (train fit) \\
+\midrule
+Both & Seeds & 0--4 (5 runs) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The model trained on the early months is the \emph{main model}: it is the one whose scores the thresholds below are calibrated on, so it is used for every result that depends on a threshold (E1 frozen-threshold rows, E2, and E3). A threshold chosen on one model's scores does not carry over to a retrained model, whose score distribution differs. To compare against the published ROC-AUC, which was obtained with all training data, I also retrain each model on the full training period with the same settings and evaluate that retrained model only by threshold-free ROC-AUC and, for comparison, at test-set thresholds. I save convergence evidence for both models: the LightGBM validation loss curve and, for LR, the number of iterations used and the final loss.
+
+\subsection{Freezing Thresholds}
+Using the benign samples in the validation month, I pick two score thresholds: one that gives a 1\% FPR and one that gives a 0.1\% FPR. These are written to \texttt{thresholds.json} and committed before the test set or my own files are scored, and they are not changed afterward. The same frozen thresholds are applied to the EMBER test set, the temporal experiments, and my own files, so the FPR on my machine is measured at the same operating point as the benchmark. The original paper reports detection rates at thresholds set on its test set~\cite{anderson2018ember}, so for E1 I compare ROC-AUC directly and report TPR in two clearly labeled ways: for the main model at my frozen validation thresholds, and for the full retrain at test-set thresholds for comparison only.
+
+\subsection{Personal Benign Collection (E2)}
+\label{sec:method-e2}
+Files from my machine are \emph{presumed} benign, not confirmed benign, because there is no ground truth for software installed on a personal computer. To support the presumption, I collect and verify them as follows:
+\begin{enumerate}
+  \item List every \texttt{.exe} and \texttt{.dll} file in \texttt{Program Files}, \texttt{Program Files (x86)}, the top level of \texttt{Windows\textbackslash System32}, the per-user program folder, and \texttt{Downloads}. Then draw a random sample from each folder with a fixed seed (at most 700, 500, 400, 300, and 100 files, respectively), so that the hash lookups below fit within VirusTotal's free-tier limit of 500 per day. The number of files found in each folder is reported alongside the sample (Table~\ref{tab:e2collection}).
+  \item Remove duplicates by SHA-256 and log, rather than silently skip, any file the EMBER parser cannot read.
+  \item Check each file's Authenticode signature (valid, invalid, or unsigned) and record the signer.
+  \item Scan the collection with Microsoft Defender and look up each SHA-256 on VirusTotal with hash-only queries, without uploading any file.
+  \item Move any file with a Defender detection, an invalid signature, or one or more VirusTotal detections into a separate \emph{uncertain} group, reported on its own and excluded from the benign FPR. Files that VirusTotal has never seen have no detections by definition, which matches the zero-detection rule EMBER used for its benign class~\cite{anderson2018ember}, so they stay in the presumed-benign set. Because their status is the least certain, I count them separately and also report the FPR with them excluded. This rule was fixed before any personal file was scored.
+  \item Hash each file again immediately before extracting its features, and drop any file that has been deleted or changed since it was listed, so that every scored file is the exact file that was verified. I added this rule after the lookups, when I noticed that installed software had updated itself, and before any file was scored.
+  \item Extract features with the same feature version and LIEF version used for training.
+  \item Tag each file with a category (OS component, browser, developer tool, game or launcher, installer, driver or utility, other) and mark it as likely packed if any section has entropy above 7.0 bits per byte. Categories with fewer than 30 files are merged into \emph{other}.
+\end{enumerate}
+Only hashes, category tags, verification results, and feature vectors are stored in the repository; no binaries or file paths are shared. The machine is described only by the folders sampled and the counts in Table~\ref{tab:e2collection}.
+
+\subsection{Temporal vs.\ Random Comparison (E3)}
+To make the comparison fair, the only difference between the two settings is how samples are assigned to train and test. Both use the same pool of labeled EMBER samples and the same features, models, and hyperparameters. The temporal split trains on months up to a cutoff and tests on later months, satisfying the temporal constraints of~\cite{pendlebury2019tesseract}. The pool is every labeled sample from both EMBER files. The temporal model is fit on samples that appeared before June 2017 (167,339 malicious, 179,313 benign), validated on June 2017 (12,661 and 20,687), and tested on July to December 2017 (220,000 and 200,000). The random split draws train and test at random from the same pool, subsampled so both sets are the same sizes as in the temporal split. The malware-to-benign ratio of the test set is held fixed and equal in both settings, so a difference in ratio cannot explain a difference in results. Each setting gets its own validation set drawn the same way as its training data (the last training month for temporal, a random held-out slice for random), and thresholds are frozen on it before testing. The random split is repeated with five seeds, and the gap between settings is reported as mean $\pm$ standard deviation. LightGBM's default training is deterministic, so the temporal model is trained once and the spread of the gap comes from the random splits.
+
+For the month-by-month curve, a model is trained once on the earliest months and tested on each later month separately.
+
+\subsection{Metrics}
+\label{sec:method-metrics}
+With $\mathit{TP}$, $\mathit{FP}$, $\mathit{TN}$, $\mathit{FN}$ counted at a frozen threshold,
+\begin{equation}
+\mathrm{TPR} = \frac{\mathit{TP}}{\mathit{TP}+\mathit{FN}}, \qquad
+\mathrm{FPR} = \frac{\mathit{FP}}{\mathit{FP}+\mathit{TN}}.
+\end{equation}
+ROC-AUC is computed from raw scores and does not depend on a threshold. Because the personal collection is small, its FPR is reported with exact Clopper--Pearson 95\% intervals: for $k$ false positives out of $n$ files,
+\begin{equation}
+\left[\, B\!\left(\tfrac{\alpha}{2};\, k,\, n-k+1\right),\; B\!\left(1-\tfrac{\alpha}{2};\, k+1,\, n-k\right) \right],
+\end{equation}
+where $B(q; a, b)$ is the $q$-quantile of a Beta$(a,b)$ distribution and $\alpha = 0.05$. For the monthly curve I summarize performance with AUT~\cite{pendlebury2019tesseract}, the normalized area under a metric $P$ measured over $N$ test months:
+\begin{equation}
+\mathrm{AUT}(P, N) = \frac{1}{N-1} \sum_{k=1}^{N-1} \frac{P(x_k) + P(x_{k+1})}{2}.
+\end{equation}
+
+\subsection{Reproducibility}
+Every table and the results figure are regenerated by \texttt{make reproduce} (or \texttt{python reproduce.py} without \texttt{make}) from the committed thresholds; the pipeline refuses to score anything if the frozen thresholds or main models differ from their committed version. A fixed \texttt{random\_state} is used throughout, and the dataset version, file names, split months, and sample counts are recorded in both this paper and \texttt{metrics.json}. The tests run on the real feature pipeline, not only synthetic data: they re-extract real EMBER rows and a few of my own files and compare them with the stored vectors, and they recompute the frozen thresholds from the frozen models. No live malware is handled, since EMBER distributes extracted features only.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{Reproduction (E1)}
+Table~\ref{tab:e1} compares the reproduced baseline with the published numbers. The full retrain, which uses the same training data as the original, reaches a ROC-AUC of 0.99907, within 0.00004 of the published 0.99911. At test-set thresholds it detects 98.08\% of malware at a 1\% FPR and 92.58\% at a 0.1\% FPR, against the published 98.2\% and about 93\%. The reproduction is therefore close to, but slightly below, the original on every metric. One possible cause is the newer LightGBM release used here, whose defaults may differ from the 2018 version; I have not tested this.
+
+The main model, trained without the October 2017 data, reaches a ROC-AUC of 0.99892. At the thresholds frozen on October, it detects 98.43\% and 93.45\% of malware, but its observed test FPRs are 1.30\% and 0.145\% instead of the 1\% and 0.1\% targets: about 30\% and 45\% more false positives than intended, one to two months after the thresholds were set. Its higher TPR compared with the full retrain comes from these extra false positives, not from better separation. This is a first sign of the drift that E3 measures directly.
+
+\begin{table}[t]
+\centering
+\caption{E1: Reproduction on the EMBER 2017 test set}
+\label{tab:e1}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & ROC-AUC & \shortstack{TPR @\\1\% FPR} & \shortstack{TPR @\\0.1\% FPR} \\
+\midrule
+LightGBM, published~\cite{anderson2018ember} & 0.99911 & 98.2\%$^{\dagger}$ & $\approx$93\%$^{\dagger}$ \\
+MalConv, published~\cite{anderson2018ember} & 0.99821 & -- & -- \\
+\midrule
+\tabinput{tab_e1}
+\bottomrule
+\multicolumn{4}{@{}l}{\scriptsize $^{\dagger}$Threshold chosen on the test set; for comparison only.}\\
+\multicolumn{4}{@{}l}{\scriptsize $^{\ddagger}$Observed test FPR: \input{e1_observed_fpr}\unskip.}
+\end{tabular}
+\end{table}
+
+Logistic regression reaches a ROC-AUC of 0.99444 with the full retrain and 0.99295 as the main model. At the frozen 1\% threshold it detects 91.15\% of malware, about 7 points below LightGBM, and at the 0.1\% threshold it falls to 42.32\%, against 93.45\% for LightGBM: the linear model cannot keep detection high once the threshold is strict. Its observed test FPR at the frozen 1\% threshold, 1.275\%, is almost the same as LightGBM's 1.30\%, so the drift in false positives is not specific to one model.
+
+\subsection{False Positives on My Own Software (E2)}
+\label{sec:res-e2}
+Table~\ref{tab:e2collection} shows how the collection was built. The five folders held 49,405 PE files, from which the fixed-seed sample drew 1,766, or 1,742 after removing duplicates. The VirusTotal lookups ran from November 8 to 11, 2026: 1,568 of the 1,742 hashes were known to VirusTotal and 174 had never been seen. Nine files had at least one detection: two files from a third-party game mod launcher, with 8 and 13 detections, and seven files with one or two detections each, among them a Python launcher, a mod-manager installer, a statistics-package installer, and two game plug-in libraries. The signature check and the Defender scan ran on December 6. Two files, both Microsoft libraries inside Visual Studio extensions, returned an invalid signature status, and Defender flagged nothing. These 11 files form the uncertain group.
+
+Four weeks passed between listing the files and extracting their features, and in that time 175 of the 1,742 files (10\%) were deleted or replaced by software updates: 73 were deleted and 102 changed, mostly in game launchers, browsers, and vendor utilities that update themselves. Because the verification results describe the file that was hashed, not its replacement, I dropped these files instead of scoring a version that had not been verified. Only 5 of the 52 sampled browser files remained, so browsers were merged into \emph{other}. The EMBER parser read all of the remaining 1,567 files.
+
+\begin{table}[t]
+\centering
+\caption{E2: Personal collection, from files found to the presumed-benign set}
+\label{tab:e2collection}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Folder & Found & Sampled & Unique \\
+\midrule
+\tabinput{tab_e2_collection}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{E2: False positives on presumed-benign files from my machine at the frozen thresholds. Each cell gives the number of false positives and, in parentheses, the 95\% Clopper--Pearson interval of the FPR in percent.}
+\label{tab:e2}
+\footnotesize
+\begin{tabular}{@{}lrcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{LightGBM} & \multicolumn{2}{c}{Logistic regression} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Subset & $n$ & 1\% thr. & 0.1\% thr. & 1\% thr. & 0.1\% thr. \\
+\midrule
+\tabinput{tab_e2}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize \input{e2_footnote}\unskip\par}
+\end{table*}
+
+Table~\ref{tab:e2} gives the false positives at the frozen thresholds. LightGBM flagged none of the 1,556 presumed-benign files at either threshold. With no false positives, the data bound its FPR at 0.24\% overall (95\% upper limit) and below 1\% in each of the three largest categories. The highest score any of these files received was 0.32, well below the 1\% threshold of 0.47, and 2.4\% of the benign files in the EMBER test set score higher than that. Logistic regression flagged 7 files at the 1\% threshold, an FPR of 0.45\% (0.18--0.92\%), and 1 file, a \texttt{System32} library, at the 0.1\% threshold. Its false positives were spread across all four categories, and 6 of the 7 had a valid signature, 4 of them from Microsoft. None of the files flagged by either model was likely packed, and the 171 files that VirusTotal had never seen produced no false positives for either model.
+
+The uncertain group was scored but kept out of these rates. LightGBM flagged one of its 11 files at the 1\% threshold: the mod-manager installer with a single VirusTotal detection, with a score of 0.58. Logistic regression flagged a different file, the Python launcher, which also had a single detection. Neither model flagged the two mod-launcher files with 8 and 13 detections.
+
+\subsection{Temporal vs.\ Random Splits (E3)}
+Table~\ref{tab:e3} reports the matched comparison and Fig.~\ref{fig:monthly} shows performance month by month. By ROC-AUC, the two settings are almost indistinguishable: the random split is higher by only 0.00094. At the operating point, the difference is large. With thresholds frozen on each setting's own validation set for a 1\% FPR, the random split detects 98.31\% of malware and the temporal split 91.71\%, a gap of 6.60 percentage points that is stable across seeds ($\pm$0.08).
+
+The thresholds also behave differently. The random split's threshold lands where intended, with an observed test FPR of 1.01\% $\pm$ 0.08\%. The temporal threshold, set on June 2017, gives only 0.25\% on the following months, and its lower TPR is the cost of that overly strict threshold. In E1 the frozen threshold drifted the other way, to an FPR above target. Together, the two results show that a threshold calibrated on past data does not keep its intended FPR on later data, in either direction, while a random split hides this entirely.
+
+Because the frozen thresholds land at different observed FPRs, the TPR values in Table~\ref{tab:e3} mix two effects: how well the model ranks new malware above benign files, and where the threshold falls on the new score distribution. The ranking effect is small, as the ROC-AUC gap of 0.00094 shows, which suggests that much of the 6.60-point TPR gap comes from the temporal threshold being stricter than intended (0.25\% instead of 1\%), not from the temporal model ranking malware that much worse. I did not separate the two effects exactly; that would need the TPR at a threshold re-chosen on the test months for a 1\% FPR, which no deployed detector could know in advance. The frozen-threshold TPR is the number that matters in deployment, but it should be read as the combined effect. Between the two models, calibration does not explain the difference: their observed FPRs are close in every setting (1.30\% and 1.275\% in E1, 1.01\% and 1.02\% under random splits, 0.25\% and 0.30\% under the temporal split), so logistic regression's much lower TPR reflects weaker detection rather than a stricter threshold.
+
+Fig.~\ref{fig:monthly} shows how the temporal models age. LightGBM's TPR at the frozen threshold varies between 86.0\% (August) and 94.2\% (December) with no steady decline over the six months, and its AUT of 91.36\% is close to its pooled 91.71\%. In every month it stays well below the random-split level. The observed FPR is below the 1\% target in every month as well, between 0.07\% and 0.60\%.
+
+Logistic regression, run on exactly the same six splits with $C$ fixed at the value chosen in E4, shows the same pattern much more strongly. Its ROC-AUC gap is 0.00289, about three times LightGBM's, but at the operating point the random split detects 93.06\% of malware and the temporal split only 53.54\%, a gap of 39.52 $\pm$ 0.42 percentage points. As with LightGBM, the random split's threshold holds its target (observed FPR 1.02\%), while the temporal threshold is far too strict (0.30\%). Under a random split, the linear model looks like a reasonable alternative; under a temporal split, it misses almost half of the new malware, even though its ROC-AUC is still 0.991. Unlike LightGBM, its TPR declines over time, from 64.2\% in July to 47.4\% in December (AUT 54.04\%). For both models, the monthly ROC-AUC stays between 0.984 and 0.9995 throughout, so the ranking of samples barely changes. What changes is where a fixed threshold falls in the score distribution.
+
+\begin{table}[t]
+\centering
+\caption{E3: Temporal vs.\ matched random split (mean $\pm$ std over 5 seeds). AUT is over monthly TPR at the frozen 1\% threshold.}
+\label{tab:e3}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Split & ROC-AUC & TPR @ 1\% FPR & AUT \\
+\midrule
+\tabinput{tab_e3}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=5.0cm, ymin=40, ymax=100,
+  xtick={1,...,6}, xticklabels={Jul,Aug,Sep,Oct,Nov,Dec}, xlabel={Test month (2017)},
+  ylabel={TPR at frozen 1\% thr.\ (\%)}, font=\scriptsize, ymajorgrids, grid style={gray!25},
+  legend columns=2, legend style={at={(0.5,0.44)}, anchor=south, column sep=4pt, font=\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+  legend cell align=left]
+\input{fig_monthly}
+\end{axis}
+\end{tikzpicture}
+\caption{TPR at the frozen 1\% FPR threshold for each month after the June 2017 cutoff. Dashed lines: mean random-split TPR at the same target.}
+\label{fig:monthly}
+\end{figure}
+
+\subsection{Model Comparison (E4)}
+Logistic regression is close to LightGBM by ROC-AUC (0.99444 against 0.99907 on the E1 test set) but far behind at strict operating points, with 42.32\% against 93.45\% TPR at the frozen 0.1\% threshold. It also degrades much faster over time: in E3 its TPR at the frozen 1\% threshold falls from 93.06\% under a random split to 53.54\% under a temporal split, while LightGBM falls only from 98.31\% to 91.71\%. Both models showed nearly the same false-positive drift in E1 (1.275\% and 1.30\%), so on benchmark data the difference between them lies in detection, not false positives. On real software the difference extends to false positives: at the frozen 1\% threshold, logistic regression flagged 7 of the 1,556 presumed-benign files on my machine, while LightGBM flagged none (Section~\ref{sec:res-e2}).
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\textbf{Which files were flagged.} Before running E2, I expected installers, game launchers, and packed or unsigned developer tools to cause most false positives, because they look least like EMBER's benign set. The results do not support this. LightGBM flagged nothing, none of the 41 likely-packed files was flagged by either model, and of the 70 unsigned files only one, an uninstaller, was flagged, by logistic regression. Logistic regression's false positives were ordinary, mostly signed programs and libraries, including two \texttt{System32} libraries. One plausible reason is that a linear model weighs each feature on its own, so a file with an unusual import or section profile can cross its threshold even when nothing about it is suspicious, while LightGBM's trees can condition on combinations of features (Section~\ref{sec:bg-metrics}). With 1,556 files the per-category intervals are still wide, so the absence of false positives in a category is an upper bound, not a guarantee.
+
+\textbf{Why the result looks better than the benchmark.} E1 and E3 showed frozen thresholds drifting on EMBER's own later months, yet LightGBM's FPR on my machine was far below the 1.30\% it showed on the EMBER test months. Two things likely explain this. First, the software on an ordinary machine is mostly mainstream: 1,486 of the 1,556 presumed-benign files are validly signed, and most come from large vendors, while EMBER's benign class contains any file with zero detections, including many rare and unsigned ones. Second, the verification rule I used to make the collection trustworthy (no detections, no invalid signature) is the same kind of rule EMBER used for its benign class~\cite{anderson2018ember}, and it removes exactly the ambiguous files that are hardest to classify. The only file LightGBM flagged at the 1\% threshold was a mod-manager installer with one VirusTotal detection, which the rule had already moved to the uncertain group. A clean benign set therefore makes a detector look better than it would on the files a user actually runs into. This is the benign-data counterpart of the split effect that E3 measured, and it is in line with Dambra et al.'s finding that dataset construction drives reported performance~\cite{dambra2023decoding}. Since the removed files are the ones a user is most likely to ask about, an evaluation of false positives should report them, as the uncertain group does here, rather than drop them.
+
+\textbf{Age of the training data.} The main model was trained on files that appeared up to September 2017, while the software on my machine was sampled in November 2026, so much of it was built years after the training data. Within EMBER, E1 and E3 show that a frozen threshold stops matching its target within one to two months, in both directions, so newer benign software could have been expected to look less like the training data and score higher. For LightGBM this did not happen: the median score of my files was 0.0027 against 0.0030 for EMBER's own 2017 test benign files, and no file scored above 0.32. Drift in benign software did not produce false positives here. This does not mean the model is unaffected by drift. E2 contains no malware, so it cannot show whether the model would still detect current malware at this threshold, and E3 shows that drift lowers detection at a frozen threshold. Separating the effect of the benchmark from the effect of age would need benign and malicious files from the same recent period, such as EMBER2024~\cite{joyce2025ember2024}.
+
+\textbf{What this means in practice.} Even a small FPR is large on a real machine. The five folders sampled here held 49,405 PE files; at logistic regression's observed 0.45\%, that is about 220 alerts on clean software, and even LightGBM's 0.24\% upper bound allows up to about 120. This is the base-rate problem described by Arp et al.~\cite{arp2022dos}. E1 and E3 also show that the threshold, not the ranking, is the weak point: monthly ROC-AUC stayed above 0.98 for both models, but a threshold frozen for a 1\% FPR gave 1.30\% one to two months later in E1 and 0.25\% in E3. Two kinds of methods can narrow this gap between ROC-AUC and detection at the operating point. The threshold can be re-checked regularly against current benign software, such as signed software from the machines it protects, instead of being set once from a benchmark. And drift detection such as Transcend~\cite{jordaney2017transcend} can flag samples whose scores have become unreliable before the observed FPR moves.
+
+%=====================================================================
+\section{Limitations}
+%=====================================================================
+The personal collection comes from one Windows machine with one user's mix of software, so the results are a case study and do not estimate the FPR that users in general would see. The collection is presumed benign, not confirmed benign; the verification steps reduce but cannot remove the chance that a malicious file is counted as benign, and files in the uncertain group are reported separately rather than resolved. Because the set is small, per-category confidence intervals are wide. The 175 files dropped because they changed before scoring are not a random subset: self-updating software such as browsers and game launchers is under-represented, and only 5 browser files remain. The machine contains no known malware, so E2 measures false positives only and says nothing about detection on real-world threats. EMBER labels come from antivirus vote thresholds and carry their own label noise. Finally, the training data dates from 2017, while the software on my machine is several years newer. E2 shows that this did not raise LightGBM's FPR on these files, but because the machine contains no malware, it cannot show how the same drift affects detection.
+
+%=====================================================================
+\section{Conclusion and Future Work}
+%=====================================================================
+This paper reproduced the EMBER LightGBM baseline and moved its evaluation from the benchmark to a real desktop. For Q1, the reproduction reached a ROC-AUC of 0.99907, within 0.00004 of the published value, though a threshold frozen for a 1\% FPR already gave 1.30\% on the test months. For Q2, LightGBM flagged none of 1,556 presumed-benign files from my machine at either frozen threshold (95\% upper bound 0.24\%), and logistic regression flagged 0.45\%, mostly signed programs and libraries rather than the installers and packed files I expected; the one file LightGBM did flag was among those the verification rule had already set aside. For Q3, random splits overstated ROC-AUC by only 0.00094 for LightGBM and 0.00289 for logistic regression, but overstated TPR at a 1\% FPR by 6.60 and 39.52 percentage points. For Q4, logistic regression was close to LightGBM on ROC-AUC but much weaker at strict thresholds, over time, and on real software. Together, these results show that near-perfect ROC-AUC on a randomly split benchmark says little about detection at a fixed false-positive rate on later data, and that a benign set built from files with no detections hides the borderline files that cause false positives in practice.
+
+Several extensions follow directly. BODMAS~\cite{yang2021bodmas} could serve as an out-of-time test set once its features are confirmed to match the training feature version. A second comparison model, such as a random forest or a small MLP, could be run through the same frozen-threshold setup. A drift rejection method like Transcend~\cite{jordaney2017transcend} could be added on top of the temporal experiments. The TPR gap in E3 could be split exactly into its ranking and calibration parts by also reporting TPR at a threshold re-chosen on the test months. The desktop evaluation could be repeated on more machines, and its uncertain group studied directly, since those borderline files are where the false positives appeared. Finally, EMBER2024~\cite{joyce2025ember2024} and its challenge set offer a newer and harder benchmark, with benign and malicious files from the same recent period, to repeat the desktop evaluation against.
+
+\section*{AI-Use Acknowledgment}
+Throughout the development of this project, Claude (Anthropic) was used, as permitted for this course. On the technical side, Claude helped write the experiment code, including feature vectorization, the training and evaluation scripts for all four experiments, and the data collection and verification scripts; I troubleshot errors with Claude’s help and checked the outputs against the result files. On the writing side, Claude helped refine clarity, structure, and grammar. Claude also suggested methodological corrections that I adopted. I reviewed and approved all analytical decisions, interpretations of results, and final research conclusions to ensure the work's accuracy, validity, and integrity.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

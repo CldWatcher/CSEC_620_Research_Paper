@@ -104,7 +104,17 @@ if __name__ == "__main__":
                 w.writerow([priv[h]["path"] if h in priv else "", cat[h], sig[h]["status"], sig[h]["signer"], log[h]["packed"],
                             vt[h]["found"], round(float(s_lgbm[i]), 4), round(float(s_lr[i]), 4)])
 
-    res = {"n_inventory": len(inv), "n_scored": len(shas), "n_presumed_benign": len(benign),
+    # score summary of the presumed-benign set, and the same frozen model on the EMBER test benign files
+    summary = {m: {"max": float(models[m][0][benign].max()), "median": float(np.median(models[m][0][benign])),
+                   "thresholds": models[m][1]} for m in models}
+    y_te_path = os.path.join(os.environ.get("EMBER_DIR", os.path.join("Data", "ember")), "y_test.dat")
+    if os.path.exists(y_te_path) and os.path.exists("scores_test_main_lgbm.npy"):
+        y_te = np.memmap(y_te_path, dtype=np.float32, mode="r")
+        ref = np.load("scores_test_main_lgbm.npy")[np.asarray(y_te) == 0]
+        summary["lightgbm"]["ember_test_benign"] = {
+            "n": int(len(ref)), "median": float(np.median(ref)),
+            "frac_above_max_presumed_benign": float((ref > summary["lightgbm"]["max"]).mean())}
+    res = {"score_summary": summary, "n_inventory": len(inv), "n_scored": len(shas), "n_presumed_benign": len(benign),
            "n_uncertain": len(uncertain), "uncertain_reasons": dict(Counter(reasons[shas[i]] for i in uncertain)),
            "categories_presumed_benign_raw": dict(counts), "merged_into_other": merged, "min_category": MIN_CAT,
            "results": rows, "created": time.strftime("%Y-%m-%d %H:%M:%S")}

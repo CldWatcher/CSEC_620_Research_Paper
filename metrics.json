@@ -259,6 +259,29 @@
     }
   },
   "e2": {
+    "score_summary": {
+      "lightgbm": {
+        "max": 0.3216231600989701,
+        "median": 0.0026930462692728967,
+        "thresholds": {
+          "0.01": 0.4721640177610492,
+          "0.001": 0.8527967308577025
+        },
+        "ember_test_benign": {
+          "n": 100000,
+          "median": 0.003049423741263147,
+          "frac_above_max_presumed_benign": 0.02356
+        }
+      },
+      "logreg": {
+        "max": 0.9942724218916248,
+        "median": 0.0007774067695248022,
+        "thresholds": {
+          "0.01": 0.6978017992541734,
+          "0.001": 0.9940598015089578
+        }
+      }
+    },
     "n_inventory": 1742,
     "n_scored": 1567,
     "n_presumed_benign": 1556,
@@ -285,7 +308,7 @@
       "installer"
     ],
     "min_category": 30,
-    "created": "2026-12-06 22:15:35",
+    "created": "2026-12-06 22:57:52",
     "results": [
       {
         "model": "lightgbm",
@@ -1248,5 +1271,5 @@
     "e2/results_e2.json",
     "e2/uncertain_scores.csv"
   ],
-  "created": "2026-12-06 22:27:45"
+  "created": "2026-12-06 22:58:09"
 }
