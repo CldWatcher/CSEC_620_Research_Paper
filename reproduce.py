@@ -79,6 +79,11 @@ if __name__ == "__main__":
         sys.exit("unknown step(s): {}; choose from {}".format(", ".join(unknown), ", ".join(ORDER)))
     if todo != ["check"] and set(todo) & {"e1", "e2", "e3", "e4"}:
         check()                                   # never score anything with changed thresholds
+    if set(todo) & {"e1", "e3", "e4"} and "data" not in todo:
+        need = [f for f in ("X_train.dat", "X_test.dat", "y_train.dat", "y_test.dat", "metadata.csv")
+                if not os.path.exists(os.path.join(ROOT, EMBER_DIR, f))]
+        if need:
+            sys.exit("missing in {}: {}. Run `python reproduce.py data` first.".format(EMBER_DIR, ", ".join(need)))
     for s in todo:
         STEPS[s]()
     print("\nfinished: " + ", ".join(todo))
